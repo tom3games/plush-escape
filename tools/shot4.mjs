@@ -23,6 +23,7 @@ const T = await p.evaluate(() => { const T = plush.S.parts.torso.position; retur
 console.log('result', JSON.stringify(r), 'torso', T)
 await p.waitForTimeout(1200); await p.screenshot({ path: OUT + '/n-lose.png' })
 await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/n-lose-res.png' })
+await p.waitForFunction(() => window.__plushShot, null, { timeout: 8000 }); const { writeFileSync } = await import('node:fs'); writeFileSync(OUT + '/n-lose-share.png', Buffer.from((await p.evaluate(() => plush.G.shot.toDataURL('image/png'))).split(',')[1], 'base64'))
 // 左の端（景品口の上）のカメラ
 console.log('errs', errs.length, errs.slice(0, 5))
 await b.close(); server.kill()

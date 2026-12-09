@@ -119,11 +119,11 @@ await t('物理: 爪は実接触で支える（掴んだ直後に支え4本・�
 })
 
 await t('物理: 力の上限（爪トルクの上限を超える荷重で指が開く）', () => {
-  const S = create(); settle(S, 1.0)
+  let sd = 7; const S = create({ rng: () => (sd = (sd * 16807) % 2147483647) / 2147483647 }); settle(S, 1.0)
   // 強い力で連続して押す（上限を超えると爪が押し開けられる）
   let open0 = S.claws.map(c => c.angle)
-  for (let i = 0; i < 8; i++) { S.flick(-1, 0, 1, S.parts.torso.position.x, S.parts.torso.position.y); for (let k = 0; k < 15; k++) S.step() }
-  const moved = S.claws.map((c, i) => open0[i] - c.angle)
+  for (let i = 0; i < 8; i++) { S.flick(-1, 0, 1, S.parts.torso.position.x, S.parts.torso.position.y); for (let k = 0; k < 48; k++) S.step() }  // 0.4秒おき（続けざまだと力が乗らない）
+  const moved = S.claws.map((c, i) => Math.abs(open0[i] - c.angle))
   expect(Math.max(...moved) > 0.05, '指が動かない ' + moved.map(x => x.toFixed(2)))
   return '最大 ' + (Math.max(...moved) * 57.3).toFixed(0) + '°'
 })

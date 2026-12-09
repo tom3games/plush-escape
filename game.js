@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { create, settle, P, PILE } from './sim.js?v=5'
+import { create, settle, P, PILE } from './sim.js?v=6'
 
 const $ = id => document.getElementById(id)
 const TXT = window.TXT
@@ -91,6 +91,7 @@ const metalM = std(0xe3e8f5, { metalness: 0.75, roughness: 0.3 })
 const padM = std(0xff3b6b, { roughness: 0.6 })
 const hubM = std(0x3a2478, { metalness: 0.5, roughness: 0.45 })
 const lampM = std(0xffc247, { emissive: 0xffa31a, emissiveIntensity: 0.2 })
+const PILEV = [] // 景品の山の見た目（ぬいぐるみが転がり込むと跳ねる）
 // ---- 店内（筐体の外）----
 const ANIM = [] // 毎フレーム呼ぶ（電球・LED の明滅）
 {
@@ -231,7 +232,7 @@ const cab = new THREE.Group(); scene.add(cab)
   const cols = [0xffd23f, 0x5fd0ff, 0xff8a3d, 0x9be36a, 0xc77dff, 0xff5fa2, 0xffffff, 0x8fe3d0]
   const eyeM = std(0x1d1236, { roughness: 0.4 })
   PILE.forEach(([r, x, y, z], i) => {
-    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set((i % 3 - 1) * 0.25, ((i * 7) % 5 - 2) * 0.3, (i % 4 - 1.5) * 0.18); cab.add(g)
+    const g = new THREE.Group(); g.position.set(x, y, z); PILEV.push({ g, x, y0: y, z, r, vy: 0, hop: false }); g.rotation.set((i % 3 - 1) * 0.25, ((i * 7) % 5 - 2) * 0.3, (i % 4 - 1.5) * 0.18); cab.add(g)
     const m = std(cols[i % cols.length], { roughness: 1, map: furTex })
     const b = mesh(new THREE.SphereGeometry(r, 14, 10), m, 0, 0, 0, g, false); b.scale.set(1, 0.92, 0.95)
     const kind = i % 3
@@ -271,7 +272,7 @@ function buildClaws(S) {
 
 // ---------------- ゲーム状態 ----------------
 let S = null            // 物理（sim.js）
-const G = { state: 'boot', t: 0, flicks: 0, best: store.get('plush_best', null), played: store.get('plush_played', 0), face: 'strain', faceT: 0, camX: P.hubX0, camY: 1.42, lastGrunt: 0, lastMetal: 0, lastLoosenN: 0, endT: 0, first: true, shake: 0, thr: 0, thrDir: 1 }
+const G = { state: 'boot', t: 0, flicks: 0, best: store.get('plush_best', null), played: store.get('plush_played', 0), face: 'strain', faceT: 0, camX: P.hubX0, camY: 1.42, lastGrunt: 0, lastMetal: 0, lastLoosenN: 0, endT: 0, first: true, zoom: 1, endPhase: null, shot: null, shotBlob: null, shake: 0, thr: 0, thrDir: 1 }
 const DEV = q.get('dev') === '1'
 
 function newGame(live) {
@@ -281,6 +282,8 @@ function newGame(live) {
   if (!live) S.phase = 'title'
   else { S.phase = 'carry'; S.t = 0 }
   G.t = 0; G.flicks = 0; G.lastLoosenN = 0; G.endT = 0; G.face = 'strain'; G.camY = 1.42
+  G.endPhase = null; G.shot = null; G.shotBlob = null; G.zoom = 1; window.__plushShot = null
+  for (const v of PILEV) { v.hop = false; v.vy = 0; v.g.position.y = v.y0 }
 }
 
 function syncVisual() {
@@ -425,8 +428,61 @@ function finish() {
   Snd.loop('bgm', null)
   if (win) { setFace('win'); Snd.play('swish', { vol: 0.8 }); Snd.play('ooh', { vol: 0.5 }) }
   else { setFace('lose'); Snd.play('thud', { vol: 0.9 }); Snd.play('end', { vol: 0.6 }) }
-  setTimeout(showResult, win ? 1100 : 1900)
+  G.endPhase = win ? 'land' : 'wait'; G.rollT = 0; G.shot = null
+  for (const v of PILEV) v.hop = false
 }
+
+// ---- 結果の前の見せ場: 抜けたら景品の山へ転がり込む → 止まった所を撮る → 結果 ----
+function endFlow(dt) {
+  if (!G.endPhase || G.endPhase === 'done') return
+  const T = S.parts.torso, sp = Math.hypot(T.velocity.x, T.velocity.y, T.velocity.z)
+  if (G.endPhase === 'wait') { if (G.endT > 1.9) snapAndShow(); return }
+  if (G.endPhase === 'land') {
+    if ((T.position.y < 0.8 && sp < 1.6) || G.endT > 1.6) {
+      // 奥の山へ飛び込む（景品口から離れる向き）。体の全部に同じ速さを足す
+      const x = T.position.x, vx = x < 0.5 ? 0.75 : x > 1.4 ? -0.35 : 0.3
+      for (const k in S.parts) { const b = S.parts[k]; b.velocity.x += vx; b.velocity.y += 1.1; b.velocity.z -= 1.45; b.wakeUp() }
+      T.angularVelocity.x -= 1.2; T.angularVelocity.z += (Math.random() - 0.5) * 2.5
+      Snd.play('swish', { vol: 0.7, rate: 0.8 }); Snd.play('grunt', { vol: 0.6 })
+      G.endPhase = 'roll'; G.rollT = 0
+    }
+    return
+  }
+  if (G.endPhase === 'roll') {
+    G.rollT += dt
+    if ((G.rollT > 0.9 && sp < 0.25) || G.rollT > 1.8) snapAndShow()
+  }
+}
+function stepPile(dt) {
+  const T = S && S.parts.torso.position
+  for (const v of PILEV) {
+    if (T && G.state === 'res' && !v.hop && Math.hypot(T.x - v.x, T.y - v.y0, T.z - v.z) < v.r + 0.5) { v.hop = true; v.vy = 1.2 + Math.random() * 0.8; if (Math.random() < 0.3) Snd.play('squeak', { vol: 0.35, rate: 0.9 + Math.random() * 0.4 }) }
+    if (v.vy || v.g.position.y > v.y0) { v.vy -= 9 * dt; v.g.position.y = Math.max(v.y0, v.g.position.y + v.vy * dt); if (v.g.position.y === v.y0 && v.vy < 0) v.vy = Math.abs(v.vy) > 0.8 ? -v.vy * 0.35 : 0 }
+  }
+}
+// 今の画面からぬいぐるみの周りを正方形に切り出し、題名と結果を添えた 1080x1080 の画像にする
+function snapAndShow() {
+  G.endPhase = 'done'
+  try {
+    frame3(); renderer.render(scene, camera)
+    const T = S.parts.torso.position, v = new THREE.Vector3(T.x, T.y + 0.22, T.z).project(camera)
+    const W = canvas.width, H = canvas.height, side = Math.min(W, H * 0.62)
+    const cx = clamp((v.x + 1) / 2 * W, side / 2, W - side / 2), cy = clamp((1 - v.y) / 2 * H, side / 2, H - side / 2)
+    const out = document.createElement('canvas'); out.width = out.height = 1080; const g = out.getContext('2d')
+    const T_ = L(), r = G.res
+    g.fillStyle = '#241347'; g.fillRect(0, 0, 1080, 1080)
+    g.drawImage(canvas, cx - side / 2, cy - side / 2, side, side, 40, 40, 1000, 820)
+    g.strokeStyle = r.win ? '#ffd23f' : '#ff5fa2'; g.lineWidth = 8; g.strokeRect(40, 40, 1000, 820)
+    const font = '"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP",system-ui,sans-serif'
+    g.textAlign = 'center'; g.fillStyle = '#fff'
+    g.font = `900 78px ${font}`; g.fillText(r.win ? (r.edge ? T_.win : `${T_.win} ${r.t}${T_.sec}`) : T_.lose, 540, 955)
+    g.font = `700 30px ${font}`; g.fillStyle = '#e8d8ff'; g.fillText(`${T_.title}  ${window.TAG}`, 540, 1028)
+    G.shot = out
+    out.toBlob(b => { G.shotBlob = b; window.__plushShot = b ? b.size : 0 }, 'image/png')
+  } catch (e) { window.__errs && window.__errs.push('snap: ' + e.message) }
+  showResult()
+}
+
 function showResult() {
   if (G.state !== 'res') return
   const T_ = L(), r = G.res
@@ -463,7 +519,11 @@ $('bStart').onclick = () => startPlay()
 $('bAgain').onclick = () => startPlay()
 $('bHow').onclick = () => { $('vHow').hidden = false }
 $('bHowClose').onclick = () => { $('vHow').hidden = true }
-$('bPost').onclick = () => { window.open('https://x.com/intent/post?text=' + encodeURIComponent(postText()) + '&url=' + encodeURIComponent(window.SITE), '_blank', 'noopener') }
+$('bPost').onclick = () => {
+  // スマホは撮った画像つきで共有（X を選べる）。PC と画像の無い時は今まで通り文だけ
+  const file = G.shotBlob && typeof File === 'function' ? new File([G.shotBlob], 'plush-escape.png', { type: 'image/png' }) : null
+  if (file && navigator.canShare && TOUCH && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], text: postText() + '\n' + window.SITE }).catch(() => {}); return }
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(postText()) + '&url=' + encodeURIComponent(window.SITE), '_blank', 'noopener') }
 addEventListener('keydown', e => { if (e.key === 'r' && DEV) { startPlay() } })
 
 // ---------------- 開発用の状態表示 ----------------
@@ -485,13 +545,16 @@ function frame3() {
   const d = Math.max(1.2 / (tv * asp), 2.6 / tv)
   const hx = S ? S.parts.torso.position.x : 0
   const lose = G.state === 'res' && G.res && !G.res.win
-  const tx = lose ? (P.holeX1 - P.cabX) / 2 + 0.1 : clamp(hx, -1.2, 1.0)
-  G.camX += (tx - G.camX) * (lose ? 0.05 : 0.06)
-  G.camY += ((lose ? -1.05 : 1.42) - G.camY) * 0.05
+  const won = G.state === 'res' && G.res && G.res.win
+  const tx = lose ? (P.holeX1 - P.cabX) / 2 + 0.1 : clamp(hx, won ? -1.6 : -1.2, won ? 1.4 : 1.0)
+  G.camX += (tx - G.camX) * (lose ? 0.05 : won ? 0.08 : 0.06)
+  // 勝った時はぬいぐるみに寄る（結果のカードの上に見えるよう、少し下を見る）
+  G.zoom += ((won ? 0.74 : 1) - G.zoom) * 0.06
+  G.camY += ((lose ? -1.05 : won ? S.parts.torso.position.y - 0.25 : 1.42) - G.camY) * (won ? 0.08 : 0.05)
   // 強くはじいた直後だけ小さく揺れる
   const sh = G.shake * G.shake * 0.05; G.shake = Math.max(0, G.shake - 0.06)
   const jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh
-  camera.position.set(G.camX + jx, G.camY + 0.73 + jy + (G.state === 'title' ? 0.1 : 0), d)
+  camera.position.set(G.camX + jx, G.camY + 0.73 * G.zoom + jy + (G.state === 'title' ? 0.1 : 0), d * G.zoom)
   camera.lookAt(G.camX + jx * 0.5, G.camY + jy * 0.5, 0)
   camera.updateProjectionMatrix()
 }
@@ -522,10 +585,11 @@ function loop(now) {
     if (sp > 1.2 && S.touching > 0 && now2 - G.lastMetal > 0.22) { G.lastMetal = now2; Snd.play('metal', { vol: clamp(sp / 4, 0.15, 0.6), rate: 0.9 + Math.random() * 0.3 }) }
     // 表情
     G.faceT -= dt
-    if (G.faceT > 0) setFace('panic'); else if (S.loosen > 0.3) setFace('calm'); else setFace('strain')
+    if (G.state !== 'play') {} else if (G.faceT > 0) setFace('panic'); else if (S.loosen > 0.3) setFace('calm'); else setFace('strain')
     $('progI').style.width = (clamp(S.t / P.carryT, 0, 1) * 100).toFixed(1) + '%'
   } else if (G.state === 'title') setFace('strain')
-  else if (G.state === 'res') { G.endT += dt }
+  else if (G.state === 'res') { G.endT += dt; endFlow(dt) }
+  stepPile(dt)
   syncVisual()
   stepFx(dt)
   { const tt = performance.now() / 1000; for (const f of ANIM) f(tt) }
