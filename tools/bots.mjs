@@ -24,6 +24,15 @@ export const BOTS = {
     }
   },
 }
+// 光った側（ゆるんだ爪の側）へはじく。遊び方の説明どおりの操作
+BOTS.pumpS = (rng, o = {}) => {
+  const delay = o.delay ?? 0.25, noise = o.noise ?? 0.4; let lastN = 0, fire = []
+  return (S) => {
+    if (S.loosenN > lastN && S.loosen > 0) { lastN = S.loosenN; fire = [S.t + delay + rng() * 0.1, S.t + delay + 0.4 + rng() * 0.1] }
+    if (fire.length && S.t >= fire[0]) { fire.shift(); const [dx, dy] = ang(S.loosenSide, 0.25, (rng() - .5) * 2 * noise); return { dx, dy, k: 1, px: 0, py: 0 } }
+    return null
+  }
+}
 BOTS.pumpH = (rng) => BOTS.pump(rng, { delay: 0.28, noise: 0.6 })
 BOTS.pumpL = (rng) => BOTS.pump(rng, { delay: 0.42, noise: 0.9 })
 export function run(botName, seed, o = {}) {

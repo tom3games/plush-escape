@@ -6,16 +6,27 @@ export const P = {
   gravity: -9.8,
   dt: 1 / 120,
   // 爪
-  clawN: 4, loosenEvery: 2.8, loosenFirst: 1.5, loosenDur: 0.65, loosenOpen: 33, loosenGrip: 0.5, clawR0: 0.64, clawA: 0.62, clawB: 0.42, clawBend: 62, phi0: 78, phiTarget: 125, pivotDrop: 0.7,
+  clawN: 4, loosenEvery: 2.8, loosenFirst: 1.5, loosenDur: 0.65, loosenOpen: 33, loosenGrip: 0.6, clawR0: 0.64, clawA: 0.62, clawB: 0.42, clawBend: 62, phi0: 78, phiTarget: 125, pivotDrop: 0.7,
   clawRad: 0.04, grip: 90, gripSpeed: 5.5, gripKp: 200, gripKd: 10, clawMass: 4,
   // 入力
-  jMax: 3.4,
+  jMax: 3.4, gapFull: 0.38, gapMin: 0.25, limbJ: 0.1, thrash: 0.4, twist: 0.6, limbClaw: true, pile: true,
   // 1プレイ
-  carryT: 14, hubX0: 0.5, hubX1: -0.8, hubY: 2.3, hubDrop: 1.25,
+  carryT: 15, carryA: 12.5, hubXm: -0.2, hubX0: 1.05, hubX1: -1.3, hubY: 2.3, hubDrop: 1.25,
+  // 筐体の内側（x は ±cabX、z は cabZ0..cabZ1）。景品口は x<holeX1 かつ z>holeZ0（ぬいぐるみが通る幅）
+  cabX: 1.9, cabZ0: -0.9, cabZ1: 0.95, holeX1: -0.68, holeZ0: -0.5,
   holdLD: 0.7, holdAD: 0.85, freeLD: 0.12, freeAD: 0.15, clawFric: 1.0, lever: 0.1, plushAD: 0.35, fric: 0.9, cStiff: 3e6, cRelax: 4,
 }
 
 const V = (x, y, z) => new C.Vec3(x, y, z)
+// 景品の山（当たりのある球）: [半径, x, y, z]。右と奥に積む。見た目は game.js がこの並びに小さなぬいぐるみを置く
+export const PILE = (() => {
+  const out = [], r = (a) => { a = Math.sin(a * 12.9898) * 43758.5453; return a - Math.floor(a) }
+  let i = 0
+  for (let x = 1.72; x > -0.6; x -= 0.24) for (const z of [-0.74, -0.54]) { i++; const rr = 0.12 + r(i) * 0.04; out.push([rr, x + (r(i + 7) - 0.5) * 0.08, rr * 0.8 + (x > 1.2 ? 0.06 : 0), z + (r(i + 3) - 0.5) * 0.05]) }
+  for (let x = 1.76; x > 1.6; x -= 0.2) for (const z of [-0.3, -0.08, 0.14, 0.36, 0.58, 0.78]) { i++; const rr = 0.12 + r(i) * 0.03; out.push([rr, x + (r(i + 5) - 0.5) * 0.06, rr * 0.8, z]) }
+  for (let x = 1.6; x > -0.3; x -= 0.3) { i++; out.push([0.13, x + (r(i) - 0.5) * 0.1, 0.27, -0.66]) }
+  return out
+})()
 const GP = 1, GC = 2, GW = 4   // plush, claw, world
 
 export function create(opt = {}) {
@@ -31,18 +42,25 @@ export function create(opt = {}) {
   world.addContactMaterial(new C.ContactMaterial(mPlush, mClaw, { friction: p.clawFric, restitution: 0.02, contactEquationStiffness: p.cStiff, contactEquationRelaxation: p.cRelax }))
   world.addContactMaterial(new C.ContactMaterial(mPlush, mWorld, { friction: 0.6, restitution: 0.15 }))
 
-  // 筐体（見えない壁）。床の穴＝景品口は x<-0.45 かつ z>-0.3
+  // 筐体（見えない壁）。床の穴＝景品口は x<holeX1 かつ z>holeZ0
   const wall = (hx, hy, hz, x, y, z) => { const b = new C.Body({ mass: 0, material: mWorld, collisionFilterGroup: GW, collisionFilterMask: GP }); b.addShape(new C.Box(V(hx, hy, hz)), V(0, 0, 0)); b.position.set(x, y, z); world.addBody(b); return b }
-  wall(0.775, 0.1, 0.8, 0.325, -0.1, 0.1)          // 床の本体 x∈[-0.45,1.1]
-  wall(0.325, 0.1, 0.2, -0.775, -0.1, -0.5)        // 床の奥の細い所 x∈[-1.1,-0.45] z∈[-0.7,-0.3]
-  wall(0.05, 3, 0.8, 1.15, 1.5, 0.1); wall(0.05, 3, 0.8, -1.15, 1.5, 0.1)
-  wall(1.2, 3, 0.05, 0, 1.5, -0.75); wall(1.2, 3, 0.05, 0, 1.5, 0.85)
+  const X0 = -p.cabX, X1 = p.cabX, Z0 = p.cabZ0, Z1 = p.cabZ1, HX = p.holeX1, HZ = p.holeZ0
+  wall((X1 - HX) / 2, 0.1, (Z1 - Z0) / 2, (X1 + HX) / 2, -0.1, (Z1 + Z0) / 2)   // 床の本体（景品口の右）
+  wall((HX - X0) / 2, 0.1, (HZ - Z0) / 2, (HX + X0) / 2, -0.1, (HZ + Z0) / 2)   // 景品口の奥の床
+  wall(0.05, 3, (Z1 - Z0) / 2 + 0.1, X1 + 0.05, 1.5, (Z1 + Z0) / 2); wall(0.05, 3, (Z1 - Z0) / 2 + 0.1, X0 - 0.05, 1.5, (Z1 + Z0) / 2)
+  wall(p.cabX + 0.1, 3, 0.05, 0, 1.5, Z0 - 0.05); wall(p.cabX + 0.1, 3, 0.05, 0, 1.5, Z1 + 0.05)
+  // 景品口のふちの透明な囲い（低い）と、口の中（底と壁）
+  wall(0.015, 0.075, (Z1 - HZ) / 2, HX + 0.015, 0.075, (Z1 + HZ) / 2)
+  wall((HX - X0) / 2, 0.05, (Z1 - HZ) / 2, (HX + X0) / 2, -1.25, (Z1 + HZ) / 2)
+  wall(0.03, 0.6, (Z1 - HZ) / 2, HX + 0.03, -0.7, (Z1 + HZ) / 2); wall((HX - X0) / 2, 0.6, 0.03, (HX + X0) / 2, -0.7, HZ - 0.03)
+  // 景品の山（右奥。見た目は game.js の PILE と同じ並び）
+  if (p.pile) for (const [r, x, y, z] of PILE) { const b = new C.Body({ mass: 0, material: mWorld, collisionFilterGroup: GW, collisionFilterMask: GP }); b.addShape(new C.Sphere(r)); b.position.set(x, y, z); world.addBody(b) }
 
   // ---- ぬいぐるみ ----
   const plushY = p.hubY - p.hubDrop
   const parts = {}
   const mk = (name, mass, pos, shapes) => {
-    const b = new C.Body({ mass: 0, material: mPlush, type: C.Body.KINEMATIC, collisionFilterGroup: GP, collisionFilterMask: GC | GW, linearDamping: 0.12, angularDamping: p.plushAD })
+    const b = new C.Body({ mass: 0, material: mPlush, type: C.Body.KINEMATIC, collisionFilterGroup: GP, collisionFilterMask: (name === 'torso' || name === 'head' || p.limbClaw) ? GC | GW : GW, linearDamping: 0.12, angularDamping: name === 'torso' || name === 'head' ? p.plushAD : 0.12 })
     for (const [r, x, y, z] of shapes) b.addShape(new C.Sphere(r), V(x, y, z))
     b.position.set(pos[0], pos[1], pos[2]); b.userMass = mass; world.addBody(b); parts[name] = b; return b
   }
@@ -109,15 +127,29 @@ export function create(opt = {}) {
       if (!S.live || S.result) return
       const l = Math.hypot(dx, dy); if (l < 1e-6) return
       k = Math.max(0, Math.min(1, k))
+      // 続けざまにはじくと力が乗らない（前のはじきから gapFull 秒あけると全力）
+      const gap = S.lastFlick ? S.t - S.lastFlick.t : 9
+      S.flickPow = Math.max(p.gapMin, Math.min(1, (gap - 0.08) / (p.gapFull - 0.08)))
+      k *= S.flickPow
       const J = p.jMax * k, jx = dx / l * J, jy = dy / l * J
       const t = parts.torso
       let rx = wx - t.position.x, ry = wy - t.position.y
       const rl = Math.hypot(rx, ry), cap = p.lever; if (rl > cap) { rx *= cap / rl; ry *= cap / rl }
       t.applyImpulse(V(jx, jy, 0), V(rx, ry, 0))
-      // いちばん近い部位も振られる（手足・頭が暴れて見える）
-      let best = null, bd = 9
-      for (const k2 of ['head', 'armL', 'armR', 'legL', 'legR']) { const b = parts[k2]; const d = Math.hypot(b.position.x - wx, b.position.y - wy); if (d < bd) { bd = d; best = b } }
-      if (best) best.applyImpulse(V(jx * 0.5, jy * 0.5, 0), V(0, 0, 0))
+      // 手足と頭もばたつく: 近い部位ほど強く・左右の手足は互い違いに蹴る・手前/奥にも振れる（見た目だけでなく体そのものを動かす）
+      const sgn = (S.flicks % 2) ? 1 : -1
+      for (const k2 of ['head', 'armL', 'armR', 'legL', 'legR']) {
+        const b = parts[k2], d = Math.hypot(b.position.x - wx, b.position.y - wy)
+        const near = 0.35 + 0.45 * Math.max(0, 1 - d / 0.6)
+        const side = k2.endsWith('L') ? -sgn : k2.endsWith('R') ? sgn : 0
+        const m = b.userMass, f = p.thrash * k
+        const ix = jx * p.limbJ * near, iy = jy * p.limbJ * near + side * m * 5 * f, iz = (rng() - 0.5) * m * 6 * f
+        b.applyImpulse(V(ix, iy, iz), V(0, 0, 0))
+        // 自分の体の中の力なので、同じだけ胴が反対へ押される（手足を振り回しても体全体は進まない）
+        t.applyImpulse(V(-ix, -iy, -iz), V(0, 0, 0))
+      }
+      // 胴は爪の中で身をよじる（縦軸まわり）
+      t.angularVelocity.y += sgn * p.twist * k
       S.flicks++
       S.lastFlick = { t: S.t, k }
     },
@@ -157,12 +189,16 @@ export function create(opt = {}) {
       }
       // 運び（等速に近い緩急）
       if (live && S.phase === 'carry') {
-        const u = Math.min(1, S.t / p.carryT), e = u * u * (3 - 2 * u)
-        const x = p.hubX0 + (p.hubX1 - p.hubX0) * e
+        // 床の上をゆっくり運び（carryA 秒で hubXm まで）、最後に景品口の上へ寄る
+        const u = Math.min(1, S.t / p.carryT), ss = v => v * v * (3 - 2 * v), ta = p.carryA / p.carryT
+        const x = u < ta ? p.hubX0 + (p.hubXm - p.hubX0) * ss(u / ta) : p.hubXm + (p.hubX1 - p.hubXm) * ss((u - ta) / (1 - ta))
         hub.velocity.set((x - hub.position.x) / dt, 0, 0)
         hub.position.x = x
         // 爪の根元は hub に付いてくる（ハブは運動学的）
         if (u >= 1) { S.phase = 'release'; for (const c of claws) c.open = true; S.releaseT = S.t }
+      } else if (live && S.phase === 'release' && S.t > S.releaseT + 0.5 && hub.position.y < p.hubY + 0.9) {
+        // 離した後はアームが上がって戻る（開いた爪が景品に触れたまま残らない）
+        hub.velocity.set(0, 0.9, 0); hub.position.y += 0.9 * dt
       } else hub.velocity.set(0, 0, 0)
       // 爪に挟まれている間は布と綿が揺れを吸う（挟みの強さに応じた減衰）。緩んだ瞬間は吸わない
       if (live) {
@@ -187,10 +223,25 @@ export function create(opt = {}) {
       S.hubDist = hubDist
       if (touching === 0) S.free += S.p.dt; else S.free = 0
       if (!S.result) {
-        const falling = T.position.y < hub.position.y - 1.2
-        if (T.position.y < -0.4) S.result = { win: false, why: 'chute', t: S.t }
-        else if (S.free > 0.3 && falling && S.phase === 'carry') { S.result = { win: true, why: 'escape', t: S.t }; S.escapeT = S.t }
-        else if (S.phase === 'release' && S.t > S.releaseT + 3) S.result = { win: false, why: 'chute', t: S.t }
+        // 負けは「本当に景品口の中へ落ちた」時だけ。抜けた後は着地を見てから決める
+        const sp = Math.hypot(T.velocity.x, T.velocity.y, T.velocity.z)
+        const overHole = T.position.x < p.holeX1 + 0.3 && T.position.z > p.holeZ0 - 0.1
+        if (T.position.y < -0.45) { S.result = { win: false, why: 'chute', t: S.t }; return }
+        if (S.phase === 'carry' && S.escapeT == null && ((S.free > 0.3 && T.position.y < p.hubY - p.hubDrop - 0.05) || T.position.y < p.hubY - p.hubDrop - 0.5)) S.escapeT = S.t
+        const out = S.escapeT != null || S.phase === 'release'
+        if (!out) return
+        // 景品口から十分離れて抜けた → すぐ勝ち（下は床か景品の山）
+        if (S.escapeT != null && S.phase === 'carry' && T.position.x > p.holeX1 + 0.5) { S.result = { win: true, why: 'escape', t: S.escapeT }; return }
+        // 着地して止まった（爪に触れていない・遅い・低い）
+        if (touching === 0 && sp < 0.35 && T.position.y < 0.75) S.rest = (S.rest || 0) + p.dt; else S.rest = 0
+        if (S.rest > (overHole ? 1.2 : 0.35) && !(overHole && S.phase === 'release' && S.t < S.releaseT + 1.6)) {
+          const why = S.phase === 'release' && !(S.escapeT != null || T.position.x > p.holeX1 + 0.5) ? 'edge' : 'escape'
+          S.result = overHole && T.position.y < 0.2 ? { win: false, why: 'chute', t: S.t } : { win: true, why, t: S.escapeT ?? S.t }
+          return
+        }
+        // 時間切れの保険（爪に引っかかったまま等）: 景品口の上なら負け・それ以外は勝ち
+        const t0 = S.phase === 'release' ? S.releaseT : S.escapeT
+        if (S.t > t0 + 5) S.result = overHole && T.position.y < 0.1 ? { win: false, why: 'chute', t: S.t } : { win: true, why: 'edge', t: S.t }
       }
     },
   }

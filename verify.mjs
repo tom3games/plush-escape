@@ -128,6 +128,23 @@ await t('物理: 力の上限（爪トルクの上限を超える荷重で指が
   return '最大 ' + (Math.max(...moved) * 57.3).toFixed(0) + '°'
 })
 
+
+await t('判定: 負けは本当に景品口の中だけ・勝ちは口の外（何もしない8回と連打8回・結果の後2秒も回す）', async () => {
+  const { BOTS } = await import('./tools/bots.mjs')
+  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+  const bad = []; let idleWin = 0
+  for (const name of ['idle', 'mash']) for (let s = 1; s <= 8; s++) {
+    const rng = mul(s), S = create({ rng }); settle(S, 1); const bot = BOTS[name](rng)
+    for (let i = 0; i < Math.ceil((S.p.carryT + 6) / S.p.dt) && !S.result; i++) { if (i % 4 === 0) { const f = bot(S); if (f) { const T = S.parts.torso; S.flick(f.dx, f.dy, f.k, T.position.x, T.position.y) } } S.step() }
+    const r = S.result; for (let i = 0; i < 240; i++) S.step()
+    const inHole = S.parts.torso.position.y < -0.3
+    if (!r || (r.win ? inHole : !inHole)) bad.push(name + s + ':' + (r ? r.why : 'none'))
+    if (name === 'idle' && r && r.win) idleWin++
+  }
+  expect(!bad.length, bad.join(' ')); expect(idleWin === 0, '何もしないで勝った ' + idleWin)
+  return '16回 食い違いなし'
+})
+
 await t('言語・音ボタン', async () => {
   const p = await open(cb, { viewport: { width: 390, height: 844 } })
   const ja = await p.textContent('#tT'); await p.click('#bLang'); const en = await p.textContent('#tT')

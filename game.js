@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { create, settle, P } from './sim.js?v=4'
+import { create, settle, P, PILE } from './sim.js?v=5'
 
 const $ = id => document.getElementById(id)
 const TXT = window.TXT
@@ -42,50 +42,12 @@ scene.add(new THREE.HemisphereLight(0xfff0f8, 0x6a4a9a, 1.35))
 const sun = new THREE.DirectionalLight(0xfff2e0, 2.3)
 sun.position.set(-1.5, 6, 5); sun.castShadow = true
 sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048)
-Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2, near: 1, far: 20 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02
+Object.assign(sun.shadow.camera, { left: -3.6, right: 3.6, top: 4.5, bottom: -2.5, near: 1, far: 20 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02
 scene.add(sun); scene.add(sun.target); sun.target.position.set(0, 1, 0)
 const rim = new THREE.PointLight(0xff7ab8, 12, 8); rim.position.set(0, 2.6, 1.6); scene.add(rim)
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o })
 function mesh(geo, mat, x = 0, y = 0, z = 0, parent = scene, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m }
-
-// ---- 筐体 ----
-const cab = new THREE.Group(); scene.add(cab)
-{
-  const checker = canvasTex(128, 128, (g) => { g.fillStyle = '#ffe9f3'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffc6de'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64) })
-  checker.wrapS = checker.wrapT = THREE.RepeatWrapping; checker.repeat.set(3.5, 3)
-  const floorM = std(0xffffff, { map: checker, roughness: 0.6 })
-  mesh(new THREE.BoxGeometry(1.65, 0.2, 1.6), floorM, 0.375, -0.1, 0.1, cab)
-  mesh(new THREE.BoxGeometry(0.75, 0.2, 0.4), floorM, -0.825, -0.1, -0.5, cab)
-  // 景品口（穴）
-  const holeM = std(0x120820, { roughness: 1 })
-  mesh(new THREE.BoxGeometry(0.75, 0.1, 1.0), holeM, -0.825, -1.2, 0.3, cab, false)
-  for (const [w, h, d, x, y, z] of [[0.04, 1.3, 1.0, -1.2, -0.65, 0.3], [0.04, 1.3, 1.0, -0.45, -0.65, 0.3], [0.75, 1.3, 0.04, -0.825, -0.65, 0.82]]) mesh(new THREE.BoxGeometry(w, h, d), std(0x2b1260), x, y, z, cab, false)
-  const rimM = std(0xff3b6b, { emissive: 0xff1f55, emissiveIntensity: 0.9 })
-  mesh(new THREE.BoxGeometry(0.75, 0.03, 0.03), rimM, -0.825, 0.01, 0.8, cab, false); mesh(new THREE.BoxGeometry(0.03, 0.03, 0.9), rimM, -0.45, 0.01, 0.35, cab, false); mesh(new THREE.BoxGeometry(0.03, 0.03, 0.9), rimM, -1.2, 0.01, 0.35, cab, false)
-  mesh(new THREE.BoxGeometry(0.75, 0.03, 0.03), rimM, -0.825, 0.01, -0.3, cab, false)
-  // 奥の壁
-  const back = canvasTex(256, 256, (g) => {
-    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#7d4ad0'); gr.addColorStop(1, '#d889c9'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
-    g.fillStyle = 'rgba(255,255,255,.16)'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.beginPath(); g.arc(x * 36 + (y % 2) * 18 + 12, y * 36 + 14, 7, 0, 7); g.fill() }
-  })
-  mesh(new THREE.BoxGeometry(2.5, 3.9, 0.06), std(0xffffff, { map: back, roughness: 0.9 }), 0, 1.9, -0.78, cab, false)
-  // 側面のガラスと枠
-  const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.08, roughness: 0.1, metalness: 0.2, depthWrite: false })
-  for (const sx of [-1.22, 1.22]) { mesh(new THREE.BoxGeometry(0.03, 3.9, 1.7), glassM, sx, 1.9, 0.06, cab, false); mesh(new THREE.BoxGeometry(0.08, 3.95, 0.08), std(0xff5fa2, { emissive: 0xff2f86, emissiveIntensity: 0.5 }), sx, 1.95, 0.88, cab, false); mesh(new THREE.BoxGeometry(0.08, 3.95, 0.08), std(0xff5fa2), sx, 1.95, -0.74, cab, false) }
-  // 上の看板（電球）
-  mesh(new THREE.BoxGeometry(2.6, 0.4, 1.0), std(0x2a1560), 0, 4.15, 0.1, cab, false)
-  const bulbM = std(0xfff0a0, { emissive: 0xffd23f, emissiveIntensity: 1.2 })
-  for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(0.06, 8, 6), bulbM, -1.15 + i * 0.209, 3.93, 0.62, cab, false)
-  // レール
-  mesh(new THREE.BoxGeometry(2.4, 0.08, 0.1), std(0x9aa2b8, { metalness: 0.7, roughness: 0.4 }), 0, 3.85, 0, cab, false)
-  // 山（飾りの景品）
-  const cols = [0xffd23f, 0x5fd0ff, 0xff8a3d, 0x9be36a, 0xc77dff, 0xff5fa2]
-  for (let i = 0; i < 14; i++) {
-    const x = 0.75 + (i % 4) * 0.12 + (i > 8 ? 0.04 : 0), z = -0.7 + Math.floor(i / 4) * 0.1, y = 0.13 + (i % 3) * 0.02 + (i > 9 ? 0.18 : 0)
-    mesh(new THREE.SphereGeometry(0.12 + (i % 3) * 0.015, 14, 10), std(cols[i % cols.length], { roughness: 1 }), x, y, z, cab, true)
-  }
-}
 
 // ---- ぬいぐるみの絵 ----
 const furTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const v = 226 + Math.random() * 29 | 0; g.fillStyle = `rgba(${v},${v - 10},${v - 6},.55)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 2) } })
@@ -129,6 +91,159 @@ const metalM = std(0xe3e8f5, { metalness: 0.75, roughness: 0.3 })
 const padM = std(0xff3b6b, { roughness: 0.6 })
 const hubM = std(0x3a2478, { metalness: 0.5, roughness: 0.45 })
 const lampM = std(0xffc247, { emissive: 0xffa31a, emissiveIntensity: 0.2 })
+// ---- 店内（筐体の外）----
+const ANIM = [] // 毎フレーム呼ぶ（電球・LED の明滅）
+{
+  // 奥の壁: 暗い店内に、ほかの機械の灯り・ネオン・ぼけた光
+  const far = canvasTex(1024, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#120a26'); gr.addColorStop(0.55, '#24124a'); gr.addColorStop(1, '#3a1a5c'); g.fillStyle = gr; g.fillRect(0, 0, w, h)
+    // 天井の照明の列
+    for (let i = 0; i < 9; i++) { const x = 60 + i * 115; const rg = g.createRadialGradient(x, 30, 2, x, 30, 60); rg.addColorStop(0, 'rgba(255,240,220,.9)'); rg.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = rg; g.fillRect(x - 60, 0, 120, 90) }
+    // 奥に並ぶ機械（灯りの付いた箱）
+    const mc = ['#ff5fa2', '#5fd0ff', '#ffd23f', '#9be36a', '#c77dff', '#ff8a3d']
+    for (let i = 0; i < 11; i++) {
+      const x = i * 96 - 10, y = 250 + (i % 2) * 10, c = mc[i % mc.length]
+      g.fillStyle = '#1a0f33'; g.fillRect(x, y, 80, 262)
+      g.fillStyle = c; g.globalAlpha = 0.85; g.fillRect(x + 4, y + 4, 72, 26); g.globalAlpha = 0.25; g.fillRect(x + 8, y + 40, 64, 120); g.globalAlpha = 1
+      g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, 76, 170)
+      for (let k = 0; k < 5; k++) { g.fillStyle = mc[(i + k) % mc.length]; g.beginPath(); g.arc(x + 16 + k * 12, y + 150 - (k % 2) * 8, 7, 0, 7); g.fill() }
+    }
+    // ネオンの看板（形だけ。文字は GAME と PRIZE）
+    g.lineCap = 'round'; g.lineJoin = 'round'
+    const neon = (fn, c) => { g.save(); g.shadowColor = c; g.shadowBlur = 22; g.strokeStyle = c; g.lineWidth = 7; fn(); g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 2.5; fn(); g.restore() }
+    neon(() => { g.beginPath(); const x = 200, y = 150; g.moveTo(x, y + 40); g.bezierCurveTo(x - 60, y - 10, x - 20, y - 60, x, y - 22); g.bezierCurveTo(x + 20, y - 60, x + 60, y - 10, x, y + 40); g.stroke() }, '#ff4f9a')
+    neon(() => { g.beginPath(); const x = 820, y = 140, R = 46, r = 20; for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) } g.stroke() }, '#ffd23f')
+    g.save(); g.font = '900 76px "Arial Black", sans-serif'; g.textAlign = 'center'; g.shadowColor = '#5fd0ff'; g.shadowBlur = 26; g.strokeStyle = '#5fd0ff'; g.lineWidth = 6; g.strokeText('GAME', 512, 175); g.shadowBlur = 6; g.fillStyle = '#e8fbff'; g.fillText('GAME', 512, 175); g.restore()
+    // ぼけた光
+    for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = 60 + Math.random() * 300, r = 6 + Math.random() * 18, c = mc[i % mc.length]; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c + 'aa'); rg.addColorStop(1, c + '00'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2) }
+  })
+  const farM = new THREE.MeshBasicMaterial({ map: far, fog: false })
+  const fw = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), farM); fw.position.set(0, 2.2, -9); scene.add(fw)
+  // 床（店のカーペット）
+  const carpet = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#2a1150'; g.fillRect(0, 0, w, h)
+    const cs = ['#ff5fa2', '#5fd0ff', '#ffd23f', '#9be36a']
+    for (let i = 0; i < 70; i++) { g.fillStyle = cs[i % 4]; g.globalAlpha = 0.55; const x = (i * 37) % w, y = (i * 61) % h; if (i % 3 === 0) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill() } else if (i % 3 === 1) { g.fillRect(x, y, 10, 3) } else { g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y + 5); g.lineTo(x - 6, y + 5); g.fill() } }
+    g.globalAlpha = 1
+  })
+  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(10, 5)
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), std(0xffffff, { map: carpet, roughness: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -2.3, -2); fl.receiveShadow = true; scene.add(fl)
+  // 両隣の機械（色違い）
+  for (const [sx, col, col2] of [[-1, 0x5fd0ff, 0x1d6fa0], [1, 0xffd23f, 0xa06a10]]) {
+    const gN = new THREE.Group(); gN.position.set(sx * 4.25, 0, -0.35); scene.add(gN)
+    const frameM = std(col, { emissive: col, emissiveIntensity: 0.55 })
+    mesh(new THREE.BoxGeometry(3.9, 2.25, 2.1), std(col2, { roughness: 0.6 }), 0, -1.15, 0, gN, false)
+    mesh(new THREE.BoxGeometry(3.7, 0.05, 1.9), std(0xf2f0ff), 0, 0.02, 0, gN, false)
+    mesh(new THREE.BoxGeometry(3.9, 0.5, 2.1), std(0x1a0f33), 0, 4.15, 0, gN, false)
+    for (const px of [-1.93, 1.93]) mesh(new THREE.BoxGeometry(0.08, 4.0, 0.08), frameM, px, 2.0, 1.03, gN, false)
+    mesh(new THREE.BoxGeometry(3.9, 0.08, 0.08), frameM, 0, 3.9, 1.03, gN, false)
+    const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 3.85), std(0xffffff, { map: canvasTex(128, 128, (g) => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, sx < 0 ? '#2a6fd0' : '#d07a2a'); gr.addColorStop(1, sx < 0 ? '#8fe0ff' : '#ffe08f'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 6; i++) g.fillRect(0, i * 22, 128, 9) }), roughness: 0.9 })); bm.position.set(0, 1.95, -1.0); gN.add(bm)
+    const cs = [0xff5fa2, 0x9be36a, 0xc77dff, 0xffffff, 0xff8a3d]
+    for (let i = 0; i < 16; i++) mesh(new THREE.SphereGeometry(0.17, 12, 8), std(cs[i % 5], { roughness: 1 }), -1.6 + (i % 8) * 0.45, 0.17 + Math.floor(i / 8) * 0.22, -0.6 + Math.floor(i / 8) * 0.5, gN, false)
+    const lights = []
+    for (let i = 0; i < 12; i++) { const m = std(0xfff0a0, { emissive: col, emissiveIntensity: 1 }); mesh(new THREE.SphereGeometry(0.06, 8, 6), m, -1.7 + i * 0.31, 3.9, 1.12, gN, false); lights.push(m) }
+    ANIM.push(t => lights.forEach((m, i) => { m.emissiveIntensity = ((Math.floor(t * 3) + i) % 3 === 0) ? 1.6 : 0.25 }))
+  }
+}
+
+// ---- 筐体 ----
+const cab = new THREE.Group(); scene.add(cab)
+{
+  const X0 = -P.cabX, X1 = P.cabX, Z0 = P.cabZ0, Z1 = P.cabZ1, HX = P.holeX1, HZ = P.holeZ0, ZF = Z1 + 0.02
+  const checker = canvasTex(128, 128, (g) => { g.fillStyle = '#ffe9f3'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffc6de'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64) })
+  checker.wrapS = checker.wrapT = THREE.RepeatWrapping; checker.repeat.set(5.5, 3.2)
+  const floorM = std(0xffffff, { map: checker, roughness: 0.6 })
+  mesh(new THREE.BoxGeometry(X1 - HX, 0.2, Z1 - Z0), floorM, (X1 + HX) / 2, -0.1, (Z1 + Z0) / 2, cab)
+  mesh(new THREE.BoxGeometry(HX - X0, 0.2, HZ - Z0), floorM, (HX + X0) / 2, -0.1, (HZ + Z0) / 2, cab)
+  // 景品口（穴）: 中の壁は縞、底は暗い
+  const chuteTex = canvasTex(64, 128, (g) => { g.fillStyle = '#3a1670'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#4c2090'; for (let i = 0; i < 8; i++) g.fillRect(0, i * 16, 64, 8) })
+  const chM = std(0xffffff, { map: chuteTex, roughness: 0.9 })
+  const hw = HX - X0, hd = Z1 - HZ, hcx = (HX + X0) / 2, hcz = (Z1 + HZ) / 2
+  mesh(new THREE.BoxGeometry(hw, 0.1, hd), std(0x1a0830, { roughness: 1 }), hcx, -1.3, hcz, cab, false)
+  mesh(new THREE.BoxGeometry(0.04, 1.3, hd), chM, HX + 0.02, -0.65, hcz, cab, false)
+  mesh(new THREE.BoxGeometry(0.04, 1.3, hd), chM, X0 - 0.02, -0.65, hcz, cab, false)
+  mesh(new THREE.BoxGeometry(hw, 1.3, 0.04), chM, hcx, -0.65, HZ - 0.02, cab, false)
+  // 景品口のふち（光る）と透明の囲い
+  const rimM = std(0xff3b6b, { emissive: 0xff1f55, emissiveIntensity: 0.9 })
+  mesh(new THREE.BoxGeometry(hw, 0.03, 0.03), rimM, hcx, 0.01, HZ, cab, false)
+  mesh(new THREE.BoxGeometry(0.03, 0.03, hd), rimM, X0 + 0.02, 0.01, hcz, cab, false)
+  const acry = new THREE.MeshStandardMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, depthWrite: false })
+  mesh(new THREE.BoxGeometry(0.03, 0.15, hd), acry, HX + 0.015, 0.075, hcz, cab, false)
+  mesh(new THREE.BoxGeometry(0.035, 0.03, hd), std(0xffffff, { emissive: 0xffd23f, emissiveIntensity: 0.6 }), HX + 0.015, 0.155, hcz, cab, false)
+  // 奥の壁: 星と水玉と帯
+  const back = canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6a3cc8'); gr.addColorStop(0.6, '#b06ad6'); gr.addColorStop(1, '#f0a2cf'); g.fillStyle = gr; g.fillRect(0, 0, w, h)
+    g.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { g.beginPath(); g.arc(x * 38 + (y % 2) * 19 + 10, y * 38 + 12, 7, 0, 7); g.fill() }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 360, w, 26); g.fillStyle = 'rgba(255,210,63,.35)'; g.fillRect(0, 392, w, 8)
+    const star = (x, y, R, c) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * 0.45 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) } g.fill() }
+    for (const [x, y, R, c] of [[70, 90, 26, '#ffd23f'], [430, 70, 20, '#fff6a8'], [260, 160, 14, '#ffffff'], [120, 270, 16, '#ffe0f0'], [400, 250, 24, '#ffd23f'], [300, 40, 10, '#ffffff']]) star(x, y, R, c)
+  })
+  mesh(new THREE.BoxGeometry(X1 - X0 + 0.2, 4.0, 0.06), std(0xffffff, { map: back, roughness: 0.9 }), 0, 1.95, Z0 - 0.06, cab, false)
+  // 側面のガラスと柱（LED は色が流れる）
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.2, depthWrite: false })
+  const ledM = std(0xff5fa2, { emissive: 0xff2f86, emissiveIntensity: 0.8 })
+  for (const sx of [X0 - 0.04, X1 + 0.04]) {
+    mesh(new THREE.BoxGeometry(0.03, 3.9, Z1 - Z0), glassM, sx, 1.95, (Z1 + Z0) / 2, cab, false)
+    mesh(new THREE.BoxGeometry(0.1, 4.0, 0.1), std(0x2a1560, { metalness: 0.4, roughness: 0.4 }), sx, 1.95, ZF + 0.02, cab, false)
+    mesh(new THREE.BoxGeometry(0.03, 3.9, 0.03), ledM, sx + (sx < 0 ? 0.05 : -0.05), 1.95, ZF + 0.08, cab, false)
+    mesh(new THREE.BoxGeometry(0.1, 4.0, 0.1), std(0x2a1560), sx, 1.95, Z0 - 0.02, cab, false)
+  }
+  ANIM.push(t => { ledM.emissive.setHSL((0.92 + t * 0.06) % 1, 1, 0.5) })
+  // 前のガラスのうっすらした映り込み（筋）
+  const streak = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.10)'; g.save(); g.translate(w / 2, h / 2); g.rotate(-0.5); g.fillRect(-150, -60, 300, 28); g.fillRect(-150, -18, 300, 10); g.restore() })
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({ map: streak, transparent: true, depthWrite: false })); sm.position.set(1.15, 2.9, ZF + 0.05); cab.add(sm)
+  // 上の看板（電球が流れる）
+  mesh(new THREE.BoxGeometry(X1 - X0 + 0.3, 0.55, 1.3), std(0x2a1560), 0, 4.2, (Z1 + Z0) / 2 + 0.1, cab, false)
+  const sign = canvasTex(1024, 128, (g, w, h) => { g.fillStyle = '#ff5fa2'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.font = '900 72px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a1560'; g.fillText('P R I Z E   C A T C H E R', w / 2 + 4, h / 2 + 6); g.fillStyle = '#fff'; g.fillText('P R I Z E   C A T C H E R', w / 2, h / 2 + 2) })
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, 0.42), new THREE.MeshBasicMaterial({ map: sign })); sg.position.set(0, 4.2, ZF + 0.1 + 0.03); cab.add(sg)
+  const bulbs = []
+  for (let i = 0; i < 18; i++) { const m = std(0xfff0a0, { emissive: 0xffd23f, emissiveIntensity: 1.2 }); mesh(new THREE.SphereGeometry(0.055, 8, 6), m, X0 + 0.1 + i * ((X1 - X0 - 0.2) / 17), 3.88, ZF + 0.08, cab, false); bulbs.push(m) }
+  ANIM.push(t => bulbs.forEach((m, i) => { m.emissiveIntensity = ((Math.floor(t * 6) - i) % 4 + 4) % 4 === 0 ? 2.2 : 0.35 }))
+  // レール
+  mesh(new THREE.BoxGeometry(X1 - X0, 0.08, 0.1), std(0x9aa2b8, { metalness: 0.7, roughness: 0.4 }), 0, 3.85, 0, cab, false)
+  // 前の胴（床より下）: 景品口の扉・操作盤・コイン口
+  const bodyTex = canvasTex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ff7ab8'); gr.addColorStop(1, '#c42a74'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.14)'; for (let i = -10; i < 30; i++) { g.save(); g.translate(i * 34, 0); g.transform(1, 0, -0.6, 1, 0, 0); g.fillRect(0, 0, 14, h); g.restore() } })
+  const bodyM2 = std(0xffffff, { map: bodyTex, roughness: 0.55 })
+  const by0 = -2.3, byT = -0.02
+  // 扉の窓の分だけ抜いた前板（左・右・上・下の4枚）
+  const dX0 = HX - 0.86, dX1 = HX - 0.12, dY0 = -1.28, dY1 = -0.5
+  const plate = (x0, x1, y0, y1) => mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.12), bodyM2, (x0 + x1) / 2, (y0 + y1) / 2, ZF + 0.06, cab, false)
+  plate(X0 - 0.1, dX0, by0, byT); plate(dX1, X1 + 0.1, by0, byT); plate(dX0, dX1, dY1, byT); plate(dX0, dX1, by0, dY0)
+  // 扉: 枠・半透明の板・PRIZE の札
+  const dfM = std(0xffd23f, { metalness: 0.3, roughness: 0.4 })
+  mesh(new THREE.BoxGeometry(dX1 - dX0 + 0.08, 0.06, 0.06), dfM, (dX0 + dX1) / 2, dY1, ZF + 0.13, cab, false)
+  mesh(new THREE.BoxGeometry(dX1 - dX0 + 0.08, 0.06, 0.06), dfM, (dX0 + dX1) / 2, dY0, ZF + 0.13, cab, false)
+  for (const x of [dX0, dX1]) mesh(new THREE.BoxGeometry(0.06, dY1 - dY0 + 0.06, 0.06), dfM, x, (dY0 + dY1) / 2, ZF + 0.13, cab, false)
+  mesh(new THREE.PlaneGeometry(dX1 - dX0, dY1 - dY0), new THREE.MeshStandardMaterial({ color: 0xaad8ff, transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false }), (dX0 + dX1) / 2, (dY0 + dY1) / 2, ZF + 0.1, cab, false)
+  const tag = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#2a1560'; g.fillRect(0, 0, w, h); g.font = '900 40px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd23f'; g.fillText('PRIZE', w / 2, h / 2 + 2) })
+  const tg2 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshBasicMaterial({ map: tag })); tg2.position.set((dX0 + dX1) / 2, dY1 + 0.17, ZF + 0.13); cab.add(tg2)
+  // 操作盤（前に出た台・レバー・ボタン）
+  mesh(new THREE.BoxGeometry(X1 - HX + 0.1, 0.16, 0.55), std(0x2a1560, { roughness: 0.5 }), (X1 + HX) / 2 + 0.1, -0.42, ZF + 0.32, cab)
+  mesh(new THREE.BoxGeometry(X1 - HX + 0.1, 0.04, 0.56), std(0xffd23f, { emissive: 0xffa31a, emissiveIntensity: 0.3 }), (X1 + HX) / 2 + 0.1, -0.33, ZF + 0.32, cab, false)
+  mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 8), metalM, 0.15, -0.2, ZF + 0.36, cab)
+  mesh(new THREE.SphereGeometry(0.09, 16, 12), std(0xff3b30, { roughness: 0.3 }), 0.15, -0.05, ZF + 0.36, cab)
+  const btnM = std(0x5fd0ff, { emissive: 0x2aa0ff, emissiveIntensity: 0.8, roughness: 0.3 })
+  mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.07, 20), btnM, 0.75, -0.29, ZF + 0.36, cab)
+  ANIM.push(t => { btnM.emissiveIntensity = 0.5 + 0.5 * Math.sin(t * 4) })
+  mesh(new THREE.BoxGeometry(0.3, 0.42, 0.06), std(0x1a0f33, { metalness: 0.5, roughness: 0.4 }), 1.45, -0.95, ZF + 0.13, cab, false)
+  mesh(new THREE.BoxGeometry(0.03, 0.12, 0.07), std(0xffd23f, { emissive: 0xffa31a, emissiveIntensity: 1 }), 1.45, -0.85, ZF + 0.14, cab, false)
+  // 景品の山（物理の PILE と同じ所に、小さなぬいぐるみ）
+  const cols = [0xffd23f, 0x5fd0ff, 0xff8a3d, 0x9be36a, 0xc77dff, 0xff5fa2, 0xffffff, 0x8fe3d0]
+  const eyeM = std(0x1d1236, { roughness: 0.4 })
+  PILE.forEach(([r, x, y, z], i) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set((i % 3 - 1) * 0.25, ((i * 7) % 5 - 2) * 0.3, (i % 4 - 1.5) * 0.18); cab.add(g)
+    const m = std(cols[i % cols.length], { roughness: 1, map: furTex })
+    const b = mesh(new THREE.SphereGeometry(r, 14, 10), m, 0, 0, 0, g, false); b.scale.set(1, 0.92, 0.95)
+    const kind = i % 3
+    for (const s of [-1, 1]) {
+      if (kind === 0) mesh(new THREE.SphereGeometry(r * 0.32, 8, 6), m, s * r * 0.62, r * 0.72, 0, g, false)           // くま
+      else if (kind === 1) { const e = mesh(new THREE.CapsuleGeometry(r * 0.16, r * 0.7, 4, 8), m, s * r * 0.32, r * 1.05, 0, g, false); e.rotation.z = -s * 0.2 } // うさぎ
+      mesh(new THREE.SphereGeometry(r * 0.1, 6, 5), eyeM, s * r * 0.34, r * 0.12, r * 0.9, g, false)
+    }
+    if (kind === 2) mesh(new THREE.ConeGeometry(r * 0.16, r * 0.3, 8), std(0xff8a3d), 0, -r * 0.08, r * 1.0, g, false).rotation.x = Math.PI / 2 // ひよこ
+  })
+}
+
 const armG = new THREE.Group(); scene.add(armG)
 let CV = [] // 爪の見た目（sim ごとに作り直す）
 let strutMeshes = []
@@ -156,7 +271,7 @@ function buildClaws(S) {
 
 // ---------------- ゲーム状態 ----------------
 let S = null            // 物理（sim.js）
-const G = { state: 'boot', t: 0, flicks: 0, best: store.get('plush_best', null), played: store.get('plush_played', 0), face: 'strain', faceT: 0, camX: P.hubX0, camY: 1.42, lastGrunt: 0, lastMetal: 0, lastLoosenN: 0, endT: 0, first: true }
+const G = { state: 'boot', t: 0, flicks: 0, best: store.get('plush_best', null), played: store.get('plush_played', 0), face: 'strain', faceT: 0, camX: P.hubX0, camY: 1.42, lastGrunt: 0, lastMetal: 0, lastLoosenN: 0, endT: 0, first: true, shake: 0, thr: 0, thrDir: 1 }
 const DEV = q.get('dev') === '1'
 
 function newGame(live) {
@@ -178,6 +293,43 @@ function syncVisual() {
   for (const c of CV) { c.pm.emissive.setHex(0xffe040); c.pm.emissiveIntensity = (c.c.lc || 0) * 1.6 }
   _v2.set(h.x, h.y, h.z)
   S.claws.forEach((c, i) => { _v.copy(c.b.position); between(strutMeshes[i], _v2, _v.clone(), 0.035) })
+}
+
+
+// ---- 暴れの印（汗と動きの線）。体は物理で動き、これは上乗せの飾り ----
+const FX = []
+const sweatTex = canvasTex(64, 64, (g) => { g.fillStyle = '#bfe9ff'; g.strokeStyle = '#2a6fd0'; g.lineWidth = 4; g.beginPath(); g.moveTo(32, 6); g.quadraticCurveTo(54, 36, 46, 46); g.arc(32, 44, 14, 0.2, Math.PI - 0.2); g.quadraticCurveTo(10, 36, 32, 6); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(26, 40, 4, 0, 7); g.fill() })
+const lineTex = canvasTex(128, 64, (g) => { g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 7; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(64, 70 + i * 4, 36 + i * 16, Math.PI * 1.2, Math.PI * 1.8); g.stroke() } })
+function spawnFx(k) {
+  if (!S) return
+  const T = S.parts.torso.position, H = S.parts.head.position
+  const n = k > 0.6 ? 3 : 2
+  for (let i = 0; i < n; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sweatTex, transparent: true, depthWrite: false })); sp.scale.setScalar(0.13)
+    const a = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.9)
+    sp.position.set(H.x + Math.sin(a) * 0.3, H.y + 0.15, H.z + 0.32); scene.add(sp)
+    FX.push({ o: sp, vx: Math.sin(a) * 1.4, vy: 1.2 + Math.random(), life: 0.55, t: 0 })
+  }
+  for (const s of [-1, 1]) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lineTex, transparent: true, depthWrite: false, opacity: 0.9 })); sp.scale.set(0.42, 0.21, 1)
+    sp.material.rotation = s * 1.2
+    sp.position.set(T.x + s * 0.62, T.y + 0.15, T.z + 0.35); scene.add(sp)
+    FX.push({ o: sp, vx: s * 0.5, vy: 0, life: 0.28, t: 0 })
+  }
+  while (FX.length > 24) { const f = FX.shift(); scene.remove(f.o); f.o.material.dispose() }
+}
+function stepFx(dt) {
+  for (let i = FX.length - 1; i >= 0; i--) {
+    const f = FX[i]; f.t += dt; f.vy -= 5 * dt * (f.vx ? 1 : 0)
+    f.o.position.x += f.vx * dt; f.o.position.y += f.vy * dt
+    f.o.material.opacity = Math.max(0, 1 - f.t / f.life)
+    if (f.t > f.life) { scene.remove(f.o); f.o.material.dispose(); FX.splice(i, 1) }
+  }
+  // 胴のつぶれ・のび（はじいた直後に弾む）
+  G.thr = Math.max(0, G.thr - dt * 3.2)
+  const w = Math.sin(performance.now() / 1000 * 38) * G.thr
+  PV.torso.scale.set(1 + 0.09 * w, 1 - 0.08 * w, 1 + 0.05 * w)
+  PV.head.scale.set(1 - 0.05 * w, 1 + 0.06 * w, 1)
 }
 
 // ---------------- 入力 ----------------
@@ -244,6 +396,7 @@ function applyQueue() {
     const now = performance.now() / 1000
     if (now - flickSndT > SOUND_FLICK_GAP) { flickSndT = now; Snd.play('swish', { vol: 0.35 + 0.4 * f.k, rate: 0.9 + 0.3 * f.k }); if (f.k > 0.55 && now - G.lastGrunt > 0.6) { G.lastGrunt = now; Snd.play('grunt', { vol: 0.5 + 0.3 * f.k, rate: 0.9 + 0.3 * Math.random() }) } }
     G.face = 'panic'; G.faceT = 0.45
+    G.thr = Math.min(1.4, G.thr + 0.55 + 0.6 * f.k); G.thrDir = Math.sign(f.dx) || 1; G.shake = Math.max(G.shake, f.k > 0.6 ? f.k : 0); spawnFx(f.k)
   }
 }
 function setFace(kind) { if (faceM.map !== FACES[kind]) { faceM.map = FACES[kind]; faceM.needsUpdate = true } }
@@ -268,7 +421,7 @@ function finish() {
   const win = r.win, t = +r.t.toFixed(1)
   let newBest = false
   if (win && (G.best == null || t < G.best)) { G.best = t; store.set('plush_best', t); newBest = true }
-  G.res = { win, t, flicks: G.flicks, newBest }
+  G.res = { win, t, flicks: G.flicks, newBest, edge: r.why === 'edge' }
   Snd.loop('bgm', null)
   if (win) { setFace('win'); Snd.play('swish', { vol: 0.8 }); Snd.play('ooh', { vol: 0.5 }) }
   else { setFace('lose'); Snd.play('thud', { vol: 0.9 }); Snd.play('end', { vol: 0.6 }) }
@@ -283,7 +436,7 @@ function showResult() {
   $('resBest').textContent = G.best != null ? `${T_.best} ${G.best}${T_.sec}` : ''
   const rk = r.win ? (r.t <= 8 ? T_.rank[2] : T_.rank[1]) : T_.rank[0]
   $('rank').textContent = rk[0]
-  $('rSay').textContent = r.win ? T_.winSay(r.t) + (r.newBest ? '　' + T_.newBest : '') : T_.loseSay
+  $('rSay').textContent = r.win ? (r.edge ? T_.edgeSay : T_.winSay(r.t)) + (r.newBest ? '　' + T_.newBest : '') : T_.loseSay
   $('ledger').innerHTML = `<span>${T_.time}</span><b>${r.win ? r.t + T_.sec : '-'}</b><span>${T_.flicks}</span><b>${r.flicks}${T_.times}</b>`
   $('bAgain').textContent = T_.again
   if (r.win) { Snd.play('rank', { vol: 0.7 }); Snd.play('applause', { vol: 0.3 }) }
@@ -329,14 +482,17 @@ function frame3() {
   const cw = canvas.clientWidth, ch = canvas.clientHeight
   if (cw && (canvas.width !== Math.round(cw * renderer.getPixelRatio()) || canvas.height !== Math.round(ch * renderer.getPixelRatio()))) { renderer.setSize(cw, ch, false); camera.aspect = cw / ch }
   const asp = camera.aspect, tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
-  const d = Math.max(1.05 / (tv * asp), 2.55 / tv)
+  const d = Math.max(1.2 / (tv * asp), 2.6 / tv)
   const hx = S ? S.parts.torso.position.x : 0
   const lose = G.state === 'res' && G.res && !G.res.win
-  const tx = lose ? -0.75 : clamp(hx, -0.35, 0.8)
+  const tx = lose ? (P.holeX1 - P.cabX) / 2 + 0.1 : clamp(hx, -1.2, 1.0)
   G.camX += (tx - G.camX) * (lose ? 0.05 : 0.06)
-  G.camY += ((lose ? -0.35 : 1.42) - G.camY) * 0.05
-  camera.position.set(G.camX * 0.9, G.camY + 0.73 + (G.state === 'title' ? 0.1 : 0), d)
-  camera.lookAt(G.camX * 0.9, G.camY, 0)
+  G.camY += ((lose ? -1.05 : 1.42) - G.camY) * 0.05
+  // 強くはじいた直後だけ小さく揺れる
+  const sh = G.shake * G.shake * 0.05; G.shake = Math.max(0, G.shake - 0.06)
+  const jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh
+  camera.position.set(G.camX + jx, G.camY + 0.73 + jy + (G.state === 'title' ? 0.1 : 0), d)
+  camera.lookAt(G.camX + jx * 0.5, G.camY + jy * 0.5, 0)
   camera.updateProjectionMatrix()
 }
 let last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, fps = 60
@@ -371,6 +527,8 @@ function loop(now) {
   } else if (G.state === 'title') setFace('strain')
   else if (G.state === 'res') { G.endT += dt }
   syncVisual()
+  stepFx(dt)
+  { const tt = performance.now() / 1000; for (const f of ANIM) f(tt) }
   frame3()
   renderer.render(scene, camera)
   drawTrail()
