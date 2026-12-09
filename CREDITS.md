@@ -1,0 +1,21 @@
+- snd/metal1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/metal2.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/metal3.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/clunk.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/thud1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/thud2.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/bgm.mp3: Catch me if you can! / poinl / CC0
+- snd/applause.mp3（切り出し）: Applause in a large hall or church / eXpl0it3r / CC0
+- snd/bonk1.mp3: Thwack Sounds / AntumDeluge / CC0
+- snd/bonk2.mp3: Thwack Sounds / AntumDeluge / CC0
+- snd/end.mp3: 85 Short music jingles / Kenney / CC0
+- snd/rank.mp3: 85 Short music jingles / Kenney / CC0
+- snd/squeak1.mp3: Squeak toy sounds / bart / CC0
+- snd/squeak2.mp3: Squeak toy sounds / bart / CC0
+- snd/ooh.mp3: File:WWS FootballAustriavs.Sweden.ogg（切り出し） / Work With Sounds / Torsten Nilsson / CC BY 4.0
+- snd/clatter.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/swish.mp3: Swishes Sound Pack / artisticdude / CC0
+- snd/step1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/step2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/splash1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/order.mp3: Bell dings/chimes / PWL / CC0

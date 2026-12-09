@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>絶対に取られたくないぬいぐるみ｜クレーンゲームの景品になって暴れて脱出</title>
+<meta name="description" content="クレーンゲームの景品のぬいぐるみになって、強いアームから脱出する無料ブラウザゲーム。フリックで暴れて、爪がゆるむ瞬間を狙え。景品口に運ばれる前に抜け出せるか。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="絶対に取られたくないぬいぐるみ｜暴れて脱出">
+<meta property="og:description" content="強いアームに掴まれた景品のぬいぐるみになって、フリックで暴れて抜け出す。爪がゆるむ瞬間が勝負。">
+<meta property="og:image" content="https://tom3games.github.io/plush-escape/og.png">
+<meta property="og:url" content="https://tom3games.com/play/plush-escape/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tom3games.com/play/plush-escape/">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/plush-escape/'+location.search+location.hash)}</script>
+<style>
+:root{--ink:#1d1236;--pink:#ff5fa2;--pink2:#c42a74;--gold:#ffd23f;--paper:#fff6e6;--bot:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px));--top:env(safe-area-inset-top)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#241347}
+html,body{margin:0;height:100%;overflow:hidden}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:#241347;overscroll-behavior:none}
+button,canvas{touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+#trail{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.view{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.view>*{pointer-events:auto}
+#boot-err{position:fixed;inset:auto 8px 8px 8px;z-index:99;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
+#load{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 35%,#4a2a86,#241347 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s}
+#load.off{opacity:0;pointer-events:none}
+#load svg{width:130px;height:130px}
+#load .claw{transform-origin:65px 22px;animation:grab 1.4s ease-in-out infinite}
+@keyframes grab{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-2deg)}}
+#load .plush{animation:wig .7s ease-in-out infinite;transform-origin:65px 90px}
+@keyframes wig{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+#loadBar{width:150px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+#loadBar i{display:block;height:100%;width:0;background:var(--pink);transition:width .25s}
+#loadT{font-size:13px;letter-spacing:.3em;color:#e8d8ff;font-weight:700}
+.big{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ff80b8 0,var(--pink) 55%,var(--pink2) 100%);color:#fff;border-radius:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 #7a1648,0 9px 16px rgba(0,0,0,.35);font-weight:900;letter-spacing:.12em;text-shadow:0 2px 0 rgba(120,20,70,.5)}
+.big:active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 #7a1648,0 3px 8px rgba(0,0,0,.3)}
+.round{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(29,18,54,.6);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.round svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.round:active{background:rgba(29,18,54,.85)}
+#vTitle .top{position:absolute;top:calc(var(--top) + 10px);right:12px;display:flex;gap:8px}
+#bLang{width:auto!important;min-width:44px;padding:0 12px;border-radius:22px!important;font-size:13px;font-weight:700;color:#fff}
+#ttl{position:absolute;left:0;right:0;top:calc(var(--top) + 56px);text-align:center;pointer-events:none;padding:0 14px}
+#ttl .k{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.3em;text-indent:.3em;color:var(--ink);background:var(--gold);padding:3px 10px;transform:rotate(-2deg);box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+#ttl h1{margin:10px 0 0;font-size:clamp(25px,8.4vw,38px);line-height:1.12;font-weight:900;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 var(--pink2),0 0 18px rgba(255,95,162,.55)}
+#ttl p{margin:10px 0 0;font-size:13px;font-weight:700;color:#f2e6ff;letter-spacing:.04em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.bottomcol{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 20px);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+.bottomcol>*{pointer-events:auto}
+#bStart{width:min(76vw,300px);height:64px;font-size:25px}
+#bHow{height:40px;padding:0 18px;border-radius:20px;display:flex;align-items:center;gap:8px;background:rgba(29,18,54,.6);color:#fff;font-size:14px;font-weight:700;letter-spacing:.12em}
+#bHow svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round}
+#bestT{font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);letter-spacing:.1em;pointer-events:none}
+#hud{position:absolute;left:12px;right:12px;top:calc(var(--top) + 12px);display:flex;align-items:center;gap:10px;pointer-events:none}
+#prog{flex:1;height:10px;border-radius:5px;background:rgba(29,18,54,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35);position:relative}
+#prog i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px;background:linear-gradient(90deg,var(--gold),#ff8a3d)}
+#prog b{position:absolute;right:-4px;top:-8px;width:26px;height:26px;border-radius:7px;background:#ff3b30;box-shadow:inset 0 0 0 2px #fff;display:flex;align-items:center;justify-content:center}
+#prog b svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bSnd2{pointer-events:auto!important;flex:none;width:40px;height:40px}
+#guide{position:absolute;left:12px;right:12px;bottom:calc(var(--bot) + 26px);text-align:center;font-size:20px;font-weight:900;color:#fff;letter-spacing:.1em;text-shadow:0 2px 0 var(--pink2),0 0 14px rgba(0,0,0,.6);pointer-events:none;transition:opacity .5s}
+#guide.off{opacity:0}
+#flash{position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0}
+#endBig{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:48px;font-weight:900;color:#fff;letter-spacing:.14em;text-shadow:0 3px 0 var(--pink2),0 0 18px rgba(0,0,0,.5);pointer-events:none;animation:stamp .35s cubic-bezier(.2,1.6,.4,1)}
+#endBig.lose{color:#ffe0e0;text-shadow:0 3px 0 #5a1020,0 0 18px rgba(0,0,0,.6)}
+@keyframes stamp{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
+#vRes{background:linear-gradient(180deg,rgba(20,10,40,.05),rgba(20,10,40,.6))}
+#book{position:absolute;left:50%;bottom:calc(var(--bot) + 14px);transform:translateX(-50%);width:min(92vw,380px);background:var(--paper);border:3px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 rgba(0,0,0,.4);padding:14px 16px 14px;display:flex;flex-direction:column;gap:8px}
+#book .t{font-size:12px;font-weight:900;letter-spacing:.4em;color:var(--pink2);border-bottom:2px solid var(--pink2);padding-bottom:3px;display:flex;justify-content:space-between}
+#rank{font-size:clamp(26px,8vw,34px);font-weight:900;line-height:1.15;text-align:center;margin:2px 0 0}
+#rSay{text-align:center;font-size:14px;font-weight:700;color:#5b3a78}
+#ledger{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;font-weight:700;border-top:1px dashed rgba(29,18,54,.4);padding-top:6px}
+#ledger b{font-variant-numeric:tabular-nums;text-align:right}
+.rBtns{display:flex;gap:10px;margin-top:2px}
+#bAgain{flex:1;height:56px;font-size:22px}
+#bPost{width:56px;height:56px;border-radius:12px;background:#17120f;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #000}
+#bPost svg{width:22px;height:22px;fill:#fff}
+@media (max-height:700px){#book{gap:5px;padding:10px 14px}#rank{font-size:26px}#bAgain,#bPost{height:48px}#bPost{width:48px}#ttl{top:calc(var(--top) + 44px)}#bStart{height:56px}#ledger{font-size:12.5px}}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,10,40,.78);display:flex;flex-direction:column;justify-content:center;padding:calc(var(--top) + 14px) 14px calc(var(--bot) + 14px)}
+#howCard{background:var(--paper);border:3px solid var(--ink);padding:14px 14px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35);max-height:100%;overflow:hidden;display:flex;flex-direction:column}
+#howCard h2{margin:0 0 10px;font-size:22px;letter-spacing:.3em;text-align:center}
+#howList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;counter-reset:n}
+#howList li{counter-increment:n;position:relative;padding:0 0 0 40px}
+#howList li:before{content:counter(n);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+#howList b{display:block;font-size:16px;margin-bottom:1px}
+#howList span{display:block;font-size:12.5px;line-height:1.55}
+#howNote{margin:10px 0 0;font-size:12px;line-height:1.5}
+#howCredit{margin:6px 0 0;font-size:9.5px;line-height:1.4;opacity:.6}
+.bClose{margin:12px auto 0;height:46px;min-width:150px;padding:0 24px;font-size:17px;flex:none}
+#dev{position:fixed;left:6px;top:calc(var(--top) + 60px);z-index:30;background:rgba(0,0,0,.72);color:#9f9;font:10px/1.35 monospace;padding:5px 7px;border-radius:6px;white-space:pre;pointer-events:none}
+#bReset{position:fixed;left:6px;bottom:calc(var(--bot) + 8px);z-index:31;background:#000a;color:#fff;font:11px monospace;padding:6px 10px;border-radius:6px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="trail"></canvas>
+<div id="flash"></div>
+
+<section id="load">
+  <svg viewBox="0 0 130 130" aria-hidden="true"><path d="M65 0v22" stroke="#cfc0f0" stroke-width="4"/><g class="claw"><circle cx="65" cy="22" r="7" fill="#e7e2f5"/><path d="M62 24 L38 62 L46 74 M68 24 L92 62 L84 74" stroke="#e7e2f5" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g class="plush"><ellipse cx="65" cy="96" rx="22" ry="25" fill="#ff9cc4"/><circle cx="65" cy="62" r="19" fill="#ffb3d2"/><circle cx="48" cy="48" r="7" fill="#ffb3d2"/><circle cx="82" cy="48" r="7" fill="#ffb3d2"/><circle cx="58" cy="62" r="2.6" fill="#1d1236"/><circle cx="72" cy="62" r="2.6" fill="#1d1236"/><path d="M60 70q5 -4 10 0" stroke="#1d1236" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>
+  <div id="loadBar"><i></i></div><div id="loadT"></div>
+</section>
+
+<section id="vTitle" class="view" hidden>
+  <div class="top"><button id="bLang" class="round" type="button"></button><button id="bSnd" class="round" type="button" aria-label="sound"></button></div>
+  <div id="ttl"><span class="k" id="tK"></span><h1 id="tT"></h1><p id="tS"></p></div>
+  <div class="bottomcol">
+    <div id="bestT"></div>
+    <button id="bStart" class="big" type="button"></button>
+    <button id="bHow" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.4a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1M12 17.2v.2"/></svg><span id="bHowT"></span></button>
+  </div>
+</section>
+
+<section id="vPlay" class="view" hidden>
+  <div id="hud">
+    <div id="prog"><i id="progI"></i><b><svg viewBox="0 0 16 16"><path d="M3 5l5 6 5-6"/></svg></b></div>
+    <button id="bSnd2" class="round" type="button" aria-label="sound"></button>
+  </div>
+  <div id="guide"></div>
+</section>
+
+<section id="vRes" class="view" hidden>
+  <div id="endBig"></div>
+  <div id="book">
+    <div class="t"><span id="resT"></span><span id="resBest"></span></div>
+    <div id="rank"></div>
+    <div id="rSay"></div>
+    <div id="ledger"></div>
+    <div class="rBtns"><button id="bAgain" class="big" type="button"></button><button id="bPost" type="button" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6.1zm-1.2 17.1h1.8L6.4 4.3H4.5z"/></svg></button></div>
+  </div>
+</section>
+
+<section id="vHow" class="sheet" hidden>
+  <div id="howCard"><h2 id="howT"></h2><ol id="howList"></ol><p id="howNote"></p><p id="howCredit"></p><button id="bHowClose" class="bClose big" type="button"></button></div>
+</section>
+
+<script>
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},opt);
+  document.addEventListener('touchmove',function(e){if(e.target&&e.target.id==='gl')e.preventDefault()},opt);
+  var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('button,a,input')))e.preventDefault();last=n},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0',';'].indexOf(e.key)>=0)e.preventDefault()});
+})();
+(function(){
+  var errs=[];window.__errs=errs;window.__jsUp=true;
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+  setTimeout(function(){
+    if(window.__plushReady) return;
+    var d=document.createElement('div');d.id='boot-err';
+    d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent;
+    document.body.appendChild(d);
+  },12000);
+})();
+</script>
+<script src="support.js?v=1" data-ja="ぬいぐるみ" data-en="a plush" data-ko="인형"></script>
+<script src="data.js?v=2"></script>
+<script src="sfx.js?v=1"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="game.js?v=4"></script>
+</body>
+</html>
