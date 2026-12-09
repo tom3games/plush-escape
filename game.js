@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { create, settle, P, PILE } from './sim.js?v=6'
+import { create, settle, P, PILE } from './sim.js?v=7'
 
 const $ = id => document.getElementById(id)
 const TXT = window.TXT
@@ -276,7 +276,7 @@ const G = { state: 'boot', t: 0, flicks: 0, best: store.get('plush_best', null),
 const DEV = q.get('dev') === '1'
 
 function newGame(live) {
-  S = create({})
+  S = create(live ? {} : { liftDy: 0 })   // タイトルは持ち上げ切った形・遊ぶ時は持ち上げの途中から
   settle(S, 1.0)
   buildClaws(S)
   if (!live) S.phase = 'title'

@@ -11,7 +11,7 @@ export const P = {
   // 入力
   jMax: 3.4, gapFull: 0.38, gapMin: 0.25, limbJ: 0.1, thrash: 0.4, twist: 0.6, limbClaw: true, pile: true,
   // 1プレイ
-  carryT: 15, carryA: 12.5, hubXm: -0.2, hubX0: 1.05, hubX1: -1.3, hubY: 2.3, hubDrop: 1.25,
+  carryT: 15, carryA: 12.5, liftDy: 0.3, liftT: 1.6, hubXm: -0.2, hubX0: 1.05, hubX1: -1.3, hubY: 2.3, hubDrop: 1.25,
   // 筐体の内側（x は ±cabX、z は cabZ0..cabZ1）。景品口は x<holeX1 かつ z>holeZ0（ぬいぐるみが通る幅）
   cabX: 1.9, cabZ0: -0.9, cabZ1: 0.95, holeX1: -0.68, holeZ0: -0.5,
   holdLD: 0.7, holdAD: 0.85, freeLD: 0.12, freeAD: 0.15, clawFric: 1.0, lever: 0.1, plushAD: 0.35, fric: 0.9, cStiff: 3e6, cRelax: 4,
@@ -57,7 +57,9 @@ export function create(opt = {}) {
   if (p.pile) for (const [r, x, y, z] of PILE) { const b = new C.Body({ mass: 0, material: mWorld, collisionFilterGroup: GW, collisionFilterMask: GP }); b.addShape(new C.Sphere(r)); b.position.set(x, y, z); world.addBody(b) }
 
   // ---- ぬいぐるみ ----
-  const plushY = p.hubY - p.hubDrop
+  // 持ち上げの途中から始める: 最初はアームごと liftDy 低い所にいて、運び始めの liftT 秒で p.hubY まで上がる
+  const hubY0 = p.hubY - p.liftDy
+  const plushY = hubY0 - p.hubDrop
   const parts = {}
   const mk = (name, mass, pos, shapes) => {
     const b = new C.Body({ mass: 0, material: mPlush, type: C.Body.KINEMATIC, collisionFilterGroup: GP, collisionFilterMask: (name === 'torso' || name === 'head' || p.limbClaw) ? GC | GW : GW, linearDamping: 0.12, angularDamping: name === 'torso' || name === 'head' ? p.plushAD : 0.12 })
@@ -83,7 +85,7 @@ export function create(opt = {}) {
 
   // ---- アームと爪 ----
   const hub = new C.Body({ mass: 0, type: C.Body.KINEMATIC, collisionFilterGroup: 0, collisionFilterMask: 0 })
-  hub.position.set(p.hubX0, p.hubY, 0); world.addBody(hub)
+  hub.position.set(p.hubX0, hubY0, 0); world.addBody(hub)
   const claws = []
   const rad = d => d * Math.PI / 180
   for (let i = 0; i < p.clawN; i++) {
@@ -102,7 +104,7 @@ export function create(opt = {}) {
     const e1 = seg(p.clawA, f0, [0, 0]); seg(p.clawB, f1, e1)
     for (const [x, y] of pts) b.addShape(new C.Sphere(p.clawRad), V(x, y, 0))
     b.quaternion.copy(qF)
-    const pivotW = V(p.hubX0 + radv.x * p.clawR0, p.hubY - p.pivotDrop, radv.z * p.clawR0)
+    const pivotW = V(p.hubX0 + radv.x * p.clawR0, hubY0 - p.pivotDrop, radv.z * p.clawR0)
     b.position.copy(pivotW); world.addBody(b)
     const pivotA = V(radv.x * p.clawR0, -p.pivotDrop, radv.z * p.clawR0)
     const hinge = new C.HingeConstraint(hub, b, { pivotA, axisA: zloc, pivotB: V(0, 0, 0), axisB: V(0, 0, 1), collideConnected: false, maxForce: 1e6 })
@@ -192,8 +194,9 @@ export function create(opt = {}) {
         // 床の上をゆっくり運び（carryA 秒で hubXm まで）、最後に景品口の上へ寄る
         const u = Math.min(1, S.t / p.carryT), ss = v => v * v * (3 - 2 * v), ta = p.carryA / p.carryT
         const x = u < ta ? p.hubX0 + (p.hubXm - p.hubX0) * ss(u / ta) : p.hubXm + (p.hubX1 - p.hubXm) * ss((u - ta) / (1 - ta))
-        hub.velocity.set((x - hub.position.x) / dt, 0, 0)
-        hub.position.x = x
+        const y = p.hubY - p.liftDy * (1 - ss(Math.min(1, S.t / p.liftT)))
+        hub.velocity.set((x - hub.position.x) / dt, (y - hub.position.y) / dt, 0)
+        hub.position.x = x; hub.position.y = y
         // 爪の根元は hub に付いてくる（ハブは運動学的）
         if (u >= 1) { S.phase = 'release'; for (const c of claws) c.open = true; S.releaseT = S.t }
       } else if (live && S.phase === 'release' && S.t > S.releaseT + 0.5 && hub.position.y < p.hubY + 0.9) {
